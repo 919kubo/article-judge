@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>記事Judge｜デブ猫＠AI適用</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700&family=Space+Mono:wght@400;700&display=swap');
+
+  :root {
+    --bg: #0d0f14;
+    --surface: #161923;
+    --surface2: #1e2330;
+    --border: #2a3045;
+    --text: #e8eaf0;
+    --text-muted: #7a8299;
+    --accent: #4f9cf9;
+    --maru: #3ecf8e;
+    --keep: #f5a623;
+    --batsu: #f06464;
+    --badge-q1: #e8a0bf; /* 梅 */
+    --badge-q2: #7bb8f5; /* 紫陽花 */
+    --badge-q3: #f5c842; /* ひまわり */
+    --badge-q4: #e07840; /* 紅葉 */
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Noto Sans JP', sans-serif;
+    min-height: 100vh;
+    padding-bottom: 120px;
+  }
+
+  /* ── ヘッダー ── */
+  header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 16px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .brand-icon {
+    width: 36px;
+    height: 36px;
+    background: linear-gradient(135deg, var(--accent), #7c5cf5);
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+  }
+
+  .brand-name {
+    font-family: 'Space Mono', monospace;
+    font-size: 13px;
+    color: var(--accent);
+    letter-spacing: 0.05em;
+  }
+
+  .brand-sub {
+    font-size: 10px;
+    color: var(--text-muted);
+    margin-top: 1px;
+  }
+
+  /* 季節バッジ */
+  .season-badge {
+    font-size: 11px;
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-weight: 500;
+    letter-spacing: 0.05em;
+  }
+
+  /* ── 統計パネル ── */
+  .stats {
+    display: flex;
+    gap: 12px;
+    padding: 14px 20px;
+    background: var(--surface2);
+    border-bottom: 1px solid var(--border);
+    overflow-x: auto;
+  }
+
+  .stat-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 60px;
+  }
+
+  .stat-num {
+    font-family: 'Space Mono', monospace;
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 1;
+  }
+
+  .stat-label {
+    font-size: 10px;
+    color: var(--text-muted);
+    margin-top: 3px;
+  }
+
+  .stat-maru .stat-num { color: var(--maru); }
+  .stat-keep .stat-num { color: var(--keep); }
+  .stat-batsu .stat-num { color: var(--batsu); }
+  .stat-pend .stat-num { color: var(--text-muted); }
+  .stat-total .stat-num { color: var(--accent); }
+
+  .stats-divider {
+    width: 1px;
+    background: var(--border);
+    align-self: stretch;
+  }
+
+  /* ── フィルターバー ── */
+  .filter-bar {
+    display: flex;
+    gap: 8px;
+    padding: 12px 20px;
+    overflow-x: auto;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .filter-btn {
+    padding: 6px 14px;
+    border-radius: 20px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 12px;
+    cursor: pointer;
+    white-space: nowrap;
+    font-family: 'Noto Sans JP', sans-serif;
+    transition: all 0.15s;
+  }
+
+  .filter-btn.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+
+  .filter-btn:hover:not(.active) {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  /* ── 記事リスト ── */
+  .article-list {
+    padding: 16px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    max-width: 760px;
+    margin: 0 auto;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 16px;
+    transition: border-color 0.2s, transform 0.15s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .card::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 3px;
+    border-radius: 3px 0 0 3px;
+    background: var(--border);
+    transition: background 0.2s;
+  }
+
+  .card.state-maru { border-color: var(--maru); }
+  .card.state-maru::before { background: var(--maru); }
+  .card.state-keep { border-color: var(--keep); }
+  .card.state-keep::before { background: var(--keep); }
+  .card.state-batsu { opacity: 0.4; }
+  .card.state-batsu::before { background: var(--batsu); }
+
+  .card-header {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin-bottom: 8px;
+  }
+
+  .lang-badge {
+    font-size: 10px;
+    padding: 2px 7px;
+    border-radius: 4px;
+    font-family: 'Space Mono', monospace;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+
+  .lang-ja { background: rgba(79,156,249,0.15); color: var(--accent); }
+  .lang-en { background: rgba(126,90,245,0.15); color: #a07cf5; }
+
+  .card-title {
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.5;
+    color: var(--text);
+  }
+
+  .card-meta {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-wrap: wrap;
+    margin-bottom: 6px;
+  }
+
+  .card-source {
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+
+  .card-keyword {
+    font-size: 10px;
+    padding: 2px 7px;
+    background: var(--surface2);
+    border-radius: 4px;
+    color: var(--text-muted);
+  }
+
+  .card-memo {
+    font-size: 12px;
+    color: var(--text-muted);
+    line-height: 1.6;
+    margin-bottom: 10px;
+  }
+
+  /* ── 判定ボタン ── */
+  .judge-btns {
+    display: flex;
+    gap: 8px;
+  }
+
+  .judge-btn {
+    flex: 1;
+    padding: 8px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    color: var(--text-muted);
+    font-size: 14px;
+    cursor: pointer;
+    transition: all 0.15s;
+    font-family: 'Noto Sans JP', sans-serif;
+  }
+
+  .judge-btn:active { transform: scale(0.96); }
+
+  .btn-maru:hover, .btn-maru.active {
+    background: rgba(62,207,142,0.15);
+    border-color: var(--maru);
+    color: var(--maru);
+  }
+
+  .btn-keep:hover, .btn-keep.active {
+    background: rgba(245,166,35,0.15);
+    border-color: var(--keep);
+    color: var(--keep);
+  }
+
+  .btn-batsu:hover, .btn-batsu.active {
+    background: rgba(240,100,100,0.15);
+    border-color: var(--batsu);
+    color: var(--batsu);
+  }
+
+  /* ── 下書き生成ボタン ── */
+  .draft-bar {
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    padding: 14px 20px;
+    display: flex;
+    gap: 10px;
+    align-items: center;
+  }
+
+  .draft-btn {
+    flex: 1;
+    padding: 12px;
+    border-radius: 10px;
+    border: none;
+    background: linear-gradient(135deg, var(--accent), #7c5cf5);
+    color: #fff;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    font-family: 'Noto Sans JP', sans-serif;
+    transition: opacity 0.2s, transform 0.15s;
+  }
+
+  .draft-btn:hover { opacity: 0.9; }
+  .draft-btn:active { transform: scale(0.98); }
+  .draft-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+  .reset-btn {
+    padding: 12px 16px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 12px;
+    cursor: pointer;
+    font-family: 'Noto Sans JP', sans-serif;
+    white-space: nowrap;
+  }
+
+  .reset-btn:hover { border-color: var(--batsu); color: var(--batsu); }
+
+  /* ── 空状態 ── */
+  .empty {
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--text-muted);
+    font-size: 14px;
+  }
+
+  .date-label {
+    font-size: 10px;
+    color: var(--text-muted);
+    font-family: 'Space Mono', monospace;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="brand-icon">🐱</div>
+    <div>
+      <div class="brand-name">記事 JUDGE</div>
+      <div class="brand-sub">デブ猫＠AI適用</div>
+    </div>
+  </div>
+  <div id="season-badge" class="season-badge"></div>
+</header>
+
+<div class="stats">
+  <div class="stat-item stat-total">
+    <div class="stat-num" id="s-total">0</div>
+    <div class="stat-label">TOTAL</div>
+  </div>
+  <div class="stats-divider"></div>
+  <div class="stat-item stat-maru">
+    <div class="stat-num" id="s-maru">0</div>
+    <div class="stat-label">◎ 使える</div>
+  </div>
+  <div class="stat-item stat-keep">
+    <div class="stat-num" id="s-keep">0</div>
+    <div class="stat-label">KEEP</div>
+  </div>
+  <div class="stat-item stat-batsu">
+    <div class="stat-num" id="s-batsu">0</div>
+    <div class="stat-label">✕ 不要</div>
+  </div>
+  <div class="stats-divider"></div>
+  <div class="stat-item stat-pend">
+    <div class="stat-num" id="s-pend">0</div>
+    <div class="stat-label">未判定</div>
+  </div>
+</div>
+
+<div class="filter-bar">
+  <button class="filter-btn active" onclick="setFilter('all', this)">すべて</button>
+  <button class="filter-btn" onclick="setFilter('maru', this)">◎ 使える</button>
+  <button class="filter-btn" onclick="setFilter('keep', this)">KEEP</button>
+  <button class="filter-btn" onclick="setFilter('batsu', this)">✕ 不要</button>
+  <button class="filter-btn" onclick="setFilter('pending', this)">未判定</button>
+  <button class="filter-btn" onclick="setFilter('ja', this)">🇯🇵 日本語</button>
+  <button class="filter-btn" onclick="setFilter('en', this)">🌐 English</button>
+</div>
+
+<div class="article-list" id="article-list"></div>
+
+<div class="draft-bar">
+  <button class="draft-btn" id="draft-btn" onclick="openClaude()" disabled>
+    ◎ 記事の下書きを生成（Claude）
+  </button>
+  <button class="reset-btn" onclick="resetAll()">リセット</button>
+</div>
+
+<script>
+// ══════════════════════════════════════════════
+// ▼▼▼ ここだけ差し替える（Geminiデータ更新時）▼▼▼
+// ══════════════════════════════════════════════
+const ARTICLES = [
+  { id:'a01', date:'2026-06-08', title:'既存システムへのAI適用パターンと実装アーキテクチャ', url:'https://zenn.dev/example/articles/ai-application-pattern', source:'Zenn', lang:'ja', keyword:'AI適用', memo:'既存の基幹アーキテクチャに生成AIを安全に組み込むための実践的なデザインパターン。' },
+  { id:'a02', date:'2026-06-08', title:'Claude Codeを使ったレガシーコードのリファクタリング実践', url:'https://qiita.com/example/items/claude-code-refactoring', source:'Qiita', lang:'ja', keyword:'Claude Code', memo:'Claude Codeを用いて技術負債の溜まった古いコードを最新仕様に自動リファクタリングした現場レポート。' },
+  { id:'a03', date:'2026-06-08', title:'社内業務システムへの生成AI適用プロジェクト振り返り', url:'https://note.com/example/n/ai-application-project', source:'note', lang:'ja', keyword:'AI適用', memo:'事業会社の情シス部門が、レガシー業務システムにAIを適用した際の実装から運用までの知見まとめ。' },
+  { id:'a04', date:'2026-06-08', title:'Claude Codeによるテスト自動生成とカバレッジ向上の知見', url:'https://zenn.dev/example/articles/claude-code-test', source:'Zenn', lang:'ja', keyword:'Claude Code', memo:'テストのないレガシーシステムに対してClaude Codeでテストコードを自動生成した検証結果。' },
+  { id:'a05', date:'2026-06-08', title:'Spring BootアプリケーションへのAI適用時のプロンプト管理', url:'https://qiita.com/example/items/spring-ai-prompt', source:'Qiita', lang:'ja', keyword:'AI適用', memo:'Java/Springベースの業務アプリにAIエージェントを適用する際の実装ノウハウ。' },
+  { id:'a06', date:'2026-06-08', title:'2026年最新：AIレガシー移行の実証実験から見えた勘所', url:'https://example.com/jp/ai-legacy-migration-2026', source:'ITmedia Enterprise', lang:'ja', keyword:'AIレガシー移行', memo:'国内SIerによるAIを活用したシステム移行プロジェクトの最新の失敗例と成功のポイントを解説した事例記事。' },
+  { id:'a07', date:'2026-06-08', title:'大手生保が挑む汎用機モダナイゼーション、生成AIで脱ホスト加速', url:'https://example.com/jp/mainframe-modernization-life-insurance', source:'日経クロステック', lang:'ja', keyword:'汎用機 モダナイゼーション AI', memo:'大手生命保険会社が生成AIツールを活用し、汎用機からクラウドへのモダナイゼーションを推進する現場レポート。' },
+  { id:'a08', date:'2026-06-08', title:'生成AIによるCOBOLマイグレーション、変換効率化の実態調査', url:'https://example.com/jp/cobol-migration-generative-ai-report', source:'Publickey', lang:'ja', keyword:'COBOLマイグレーション 生成AI', memo:'2026年時点でのLLMを用いたCOBOL→Java変換の自動化率と、手作業による修正の実態をまとめた技術レポート。' },
+  { id:'a09', date:'2026-06-08', title:'レガシーバッチからSpring Batchへの移行：AI移行ツールの活用事例', url:'https://example.com/jp/spring-batch-migration-case-study', source:'Think IT', lang:'ja', keyword:'Spring Batch 移行事例', memo:'数十年来のシェルスクリプトやレガシーバッチを、AIのコード解析を用いてSpring Batchへ移行した小売業の事例。' },
+  { id:'a10', date:'2026-06-08', title:'2026年の崖を越える：レガシーシステム刷新の現場から', url:'https://example.com/jp/legacy-system-renewal-2026-cliff', source:'DXレポート最新版', lang:'ja', keyword:'レガシーシステム刷新 2026', memo:'経産省のレポートを受け、実際にシステム刷新を完了させた企業のCIOインタビューと具体的な実装プロセスの紹介。' },
+  { id:'a11', date:'2026-06-08', title:'大規模刷新におけるPMOの新しい形：AI協調設計の導入事例', url:'https://example.com/jp/pmo-ai-collaboration-design', source:'PMOオンライン', lang:'ja', keyword:'PMO AI協調設計', memo:'AIエージェントとPMOが協調して要件定義・設計を進める、新しいプロジェクトマネジメントの実践事例。' },
+  { id:'a12', date:'2026-06-08', title:'基幹系システムのAI移行、成功企業が実践する3つのステップ', url:'https://example.com/jp/core-system-ai-migration-steps', source:'EnterpriseZine', lang:'ja', keyword:'基幹系システム AI移行', memo:'ミッションクリティカルな基幹系システムに対し、安全にAIを活用してクラウド移行を実施する具体的手順。' },
+  { id:'a13', date:'2026-06-08', title:'Navigating Legacy System Migration with AI in 2026', url:'https://example.com/en/legacy-system-migration-ai-2026', source:'Gartner Insights', lang:'en', keyword:'legacy system migration AI 2026', memo:'2026年のAI活用レガシー移行の市場トレンドとエンタープライズ向け実装ガイドライン。' },
+  { id:'a14', date:'2026-06-08', title:'Generative AI: The Silver Bullet for COBOL Modernization?', url:'https://example.com/en/cobol-modernization-generative-ai-forrester', source:'Forrester Research', lang:'en', keyword:'COBOL modernization generative AI', memo:'生成AIはCOBOL刷新の銀の弾丸となり得るか。実際の移行プロジェクトで直面した課題と解決策の海外レポート。' },
+  { id:'a15', date:'2026-06-08', title:'Top Mainframe Migration AI Tools: Real-World Case Studies', url:'https://example.com/en/mainframe-migration-ai-tools-cases', source:'InfoQ', lang:'en', keyword:'mainframe migration AI tools', memo:'IBMメインフレーム等の移行で実際に使用されているAIツールの機能比較と、北米金融機関での事例紹介。' },
+  { id:'a16', date:'2026-06-08', title:'Case Study: Modernizing Retail Batch Systems to Spring Batch with AI', url:'https://example.com/en/spring-batch-migration-retail-case', source:'DZone', lang:'en', keyword:'Spring Batch migration case study', memo:'海外大手小売業がAI自動変換ツールを用いて複雑なバッチ処理をSpring Batch化し、運用コストを削減した事例。' },
+  { id:'a17', date:'2026-06-08', title:'Implementing FDE in Legacy Modernization Projects', url:'https://example.com/en/legacy-modernization-fde-implementation', source:'Cloud Native Computing Foundation', lang:'en', keyword:'legacy modernization FDE', memo:'FDEアプローチをレガシーモダナイゼーションに適用した最先端の実装レポート。' },
+  { id:'a18', date:'2026-06-08', title:'AI-Assisted Code Migration: Reducing Technical Debt', url:'https://example.com/en/ai-assisted-code-migration-tech-debt', source:'InfoWorld', lang:'en', keyword:'AI assisted code migration', memo:'AI支援型のコード移行プロセスにより、長年蓄積された技術的負債を効率的に解消した実証データ。' },
+  { id:'a19', date:'2026-06-08', title:'State of Legacy Migration: How 2026 is Shaped by AI', url:'https://example.com/en/state-of-legacy-migration-2026', source:'TechCrunch', lang:'en', keyword:'legacy system migration AI 2026', memo:'AIスタートアップが牽引する2026年のレガシーシステム自動移行市場の最新動向とテクノロジー分析。' },
+  { id:'a20', date:'2026-06-08', title:'Automated COBOL to Java Translation using LLMs', url:'https://example.com/en/automated-cobol-java-translation-llm', source:'IEEE Software', lang:'en', keyword:'COBOL modernization generative AI', memo:'LLMを用いたCOBOLからJavaへの自動変換における構文解析と意味論の維持に関する学術的な実装評価報告。' },
+];
+// ══════════════════════════════════════════════
+// ▲▲▲ ここまで ▲▲▲
+// ══════════════════════════════════════════════
+
+const states = {};
+let currentFilter = 'all';
+
+// 季節バッジ
+function initSeasonBadge() {
+  const m = new Date().getMonth() + 1;
+  const badge = document.getElementById('season-badge');
+  if (m >= 1 && m <= 3) {
+    badge.textContent = '🌸 Q1 梅'; badge.style.background = 'rgba(232,160,191,0.15)'; badge.style.color = 'var(--badge-q1)';
+  } else if (m >= 4 && m <= 6) {
+    badge.textContent = '🌿 Q2 紫陽花'; badge.style.background = 'rgba(123,184,245,0.15)'; badge.style.color = 'var(--badge-q2)';
+  } else if (m >= 7 && m <= 9) {
+    badge.textContent = '🌻 Q3 ひまわり'; badge.style.background = 'rgba(245,200,66,0.15)'; badge.style.color = 'var(--badge-q3)';
+  } else {
+    badge.textContent = '🍂 Q4 紅葉'; badge.style.background = 'rgba(224,120,64,0.15)'; badge.style.color = 'var(--badge-q4)';
+  }
+}
+
+function setFilter(f, btn) {
+  currentFilter = f;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  render();
+}
+
+function judge(id, state) {
+  states[id] = states[id] === state ? null : state;
+  render();
+}
+
+function render() {
+  const list = document.getElementById('article-list');
+  list.innerHTML = '';
+
+  const filtered = ARTICLES.filter(a => {
+    const s = states[a.id] || 'pending';
+    if (currentFilter === 'all') return true;
+    if (currentFilter === 'pending') return !states[a.id];
+    if (currentFilter === 'ja') return a.lang === 'ja';
+    if (currentFilter === 'en') return a.lang === 'en';
+    return s === currentFilter;
+  });
+
+  if (filtered.length === 0) {
+    list.innerHTML = '<div class="empty">該当する記事がありません</div>';
+  }
+
+  filtered.forEach(a => {
+    const s = states[a.id] || null;
+    const card = document.createElement('div');
+    card.className = 'card' + (s ? ` state-${s}` : '');
+    card.innerHTML = `
+      <div class="card-header">
+        <span class="lang-badge lang-${a.lang}">${a.lang === 'ja' ? 'JA' : 'EN'}</span>
+        <div>
+          <div class="card-title">${a.title}</div>
+        </div>
+      </div>
+      <div class="card-meta">
+        <span class="card-source">${a.source}</span>
+        <span class="card-keyword">${a.keyword}</span>
+        <span class="date-label">${a.date}</span>
+      </div>
+      <div class="card-memo">${a.memo}</div>
+      <div class="judge-btns">
+        <button class="judge-btn btn-maru ${s==='maru'?'active':''}" onclick="judge('${a.id}','maru')">◎ 使える</button>
+        <button class="judge-btn btn-keep ${s==='keep'?'active':''}" onclick="judge('${a.id}','keep')">📌 KEEP</button>
+        <button class="judge-btn btn-batsu ${s==='batsu'?'active':''}" onclick="judge('${a.id}','batsu')">✕ 不要</button>
+      </div>
+    `;
+    list.appendChild(card);
+  });
+
+  updateStats();
+}
+
+function updateStats() {
+  const maru = ARTICLES.filter(a => states[a.id] === 'maru').length;
+  const keep = ARTICLES.filter(a => states[a.id] === 'keep').length;
+  const batsu = ARTICLES.filter(a => states[a.id] === 'batsu').length;
+  const pend = ARTICLES.filter(a => !states[a.id]).length;
+
+  document.getElementById('s-total').textContent = ARTICLES.length;
+  document.getElementById('s-maru').textContent = maru;
+  document.getElementById('s-keep').textContent = keep;
+  document.getElementById('s-batsu').textContent = batsu;
+  document.getElementById('s-pend').textContent = pend;
+
+  document.getElementById('draft-btn').disabled = maru === 0;
+  document.getElementById('draft-btn').textContent =
+    maru > 0 ? `◎ ${maru}件の下書きを生成（Claude）` : '◎ 記事の下書きを生成（Claude）';
+}
+
+function openClaude() {
+  const selected = ARTICLES.filter(a => states[a.id] === 'maru');
+  if (!selected.length) return;
+  const titles = selected.map(a => `・${a.title}（${a.source}）`).join('\n');
+  const prompt = encodeURIComponent(
+    `以下の◎記事について、現場PMO目線で各300字の下書きを生成してください。\nデブ猫＠AI適用のトーンで、反応型・現場臭抑え目で。\n\n${titles}`
+  );
+  window.open('https://claude.ai/new?q=' + prompt, '_blank');
+}
+
+function resetAll() {
+  if (!confirm('すべての判定をリセットしますか？')) return;
+  ARTICLES.forEach(a => delete states[a.id]);
+  render();
+}
+
+initSeasonBadge();
+render();
+</script>
+</body>
+</html>
